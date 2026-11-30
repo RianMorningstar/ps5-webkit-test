@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>PS5 WebKit test</title>
+<style>
+  html, body { margin: 0; padding: 28px; background: #0d0d0d; color: #e8e8e8;
+               font: 22px/1.5 monospace; }
+  h1 { color: #fff; font-size: 30px; margin: 0 0 18px; }
+  #ver { color: #7CFFB2; font-size: 28px; font-weight: bold; margin-bottom: 18px;
+         word-break: break-all; }
+  pre { white-space: pre-wrap; word-break: break-all; color: #ffd866;
+        background: #171717; border: 1px solid #333; padding: 18px; }
+  .hint { color: #8a8a8a; font-size: 18px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<h1>PS5 WebKit test</h1>
+<div id="ver">running...</div>
+<pre id="out"></pre>
+<div class="hint">Take a screenshot of this page and send it back. Do not close the page until it finishes.</div>
+<script>
+(function () {
+  var ua = navigator.userAgent || "";
+  var wk = ua.match(/AppleWebKit\/([\d.]+)/);
+  var sf = ua.match(/Version\/([\d.]+)/);
+  var out = document.getElementById("out");
+  var ver = document.getElementById("ver");
+  var lines = [];
+  function add(k, v) { lines.push(k + ": " + v); }
+
+  add("P5VER", "1");
+  add("userAgent", ua);
+  add("webkit", wk ? wk[1] : "?");
+  add("safari", sf ? sf[1] : "?");
+  add("href", location.href);
+  add("time", new Date().toISOString());
+  add("FontFace", typeof FontFace);
+  add("document.fonts", typeof document.fonts);
+  add("FontFaceSet", typeof FontFaceSet);
+  add("WebAssembly", typeof WebAssembly);
+  add("SharedArrayBuffer", typeof SharedArrayBuffer);
+  add("hardwareConcurrency", navigator.hardwareConcurrency || "?");
+  add("deviceMemory", navigator.deviceMemory || "?");
+  add("screen", (screen.width || 0) + "x" + (screen.height || 0));
+  add("devicePixelRatio", window.devicePixelRatio || "?");
+  add("platform", navigator.platform || "?");
+  add("language", navigator.language || "?");
+
+  var wv = "not-run";
+  try {
+    var f = new FontFace("p5probe", "url(data:font/woff;base64,AAAA)");
+    wv = "FontFace-ok status=" + f.status;
+  } catch (e) {
+    wv = "FontFace-error:" + (e && e.message ? e.message : e);
+  }
+  add("FontFace_construct", wv);
+
+  var fs = "not-run";
+  try {
+    if (document.fonts && document.fonts.check) {
+      fs = "check=" + document.fonts.check("1em monospace");
+    }
+  } catch (e) {
+    fs = "error:" + (e && e.message ? e.message : e);
+  }
+  add("fonts_check", fs);
+
+  ver.textContent = "P5VER webkit=" + (wk ? wk[1] : "?") + " safari=" + (sf ? sf[1] : "?");
+  out.textContent = lines.join("\n");
+  document.title = "P5VER " + (wk ? wk[1] : "?");
+})();
+</script>
+</body>
+</html>
