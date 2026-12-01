@@ -26,20 +26,36 @@ with a different allocation class, then drive the stale wrapper. A class whose
 marker comes back through getTransform(), or which crashes the tab on the stale
 call, is a cross-type reclaim candidate. Progress survives crashes in
 localStorage; just reopen the page to resume.
+<a href="javascript:freshReload()">fresh reload (bypass cache)</a>
 </div>
 <script>
 function getParam(n) {
   var m = location.search.match(new RegExp('[?&]' + n + '=([^&]*)'));
   return m ? decodeURIComponent(m[1]) : '';
 }
-var LOGKEY = 'p570_log_v1';
-var DONEKEY = 'p570_done_v1';
+var LOGKEY = 'p570b_log_v1';
+var DONEKEY = 'p570b_done_v1';
 var BEACON = getParam('beacon');
 var SPRAY = parseInt(getParam('n') || '24', 10);
 var ONLY = getParam('cls');
 var logEl = document.getElementById('log');
 var statusEl = document.getElementById('status');
 var retained = [];
+
+/* cache-bust: a v-less URL is rewritten once to a unique ?v= URL so the
+   PS5 browser and the Pages CDN cannot serve a stale copy of the same path */
+(function bust() {
+  try {
+    if (!/[?&]v=/.test(location.search)) {
+      var q = location.search.replace(/^\?/, '');
+      location.replace(location.pathname + '?v=' + Date.now() + (q ? '&' + q : ''));
+    }
+  } catch (e) {}
+})();
+function freshReload() {
+  var q = location.search.replace(/^\?/, '').replace(/(^|&)v=[^&]*/g, '').replace(/^&/, '');
+  location.href = location.pathname + '?v=' + Date.now() + (q ? '&' + q : '');
+}
 
 (function restore() {
   try {
@@ -223,7 +239,7 @@ function probeClass(name, fn) {
   emit('SPRAYED', name + ' n=' + (objs ? objs.length : 0));
   /* mark the class as the likely suspect before the stale call: a WebProcess
      crash from here on means this class reclaimed the slot */
-  try { localStorage.setItem('p570_current', name); } catch (e) {}
+  try { localStorage.setItem('p570b_current', name); } catch (e) {}
   var m = null;
   try { m = r.inner.getTransform(); } catch (e) { emit('READ-ERR', name + ' ' + e); }
   if (m) {
@@ -261,17 +277,17 @@ function probeClass(name, fn) {
     }
   } catch (e) { emit('CHK-ERR', name + ' ' + e); }
   emit('ALIVE', name);
-  try { localStorage.removeItem('p570_current'); } catch (e) {}
+  try { localStorage.removeItem('p570b_current'); } catch (e) {}
   objs = null;
   return true;
 }
 
 (function run() {
-  emit('START', 'ua=' + navigator.userAgent.slice(0, 80) + ' spray=' + SPRAY);
-  var names = ONLY ? [ONLY] : Object.keys(classes);
+  emit('START', 'p570b build2 ua=' + navigator.userAgent.slice(0, 72) + ' spray=' + SPRAY);
+  var names = ONLY ? [ONLY] : Object.keys(classes).filter(function (k) { return k !== 'none'; });
   var done = doneList();
   try {
-    var cur = localStorage.getItem('p570_current');
+    var cur = localStorage.getItem('p570b_current');
     if (cur && done.indexOf(cur) < 0) {
       emit('SUSPECT', cur + ' (previous session died at its stale call)');
       markDone(cur);

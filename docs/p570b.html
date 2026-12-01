@@ -284,7 +284,7 @@ function probeClass(name, fn) {
 
 (function run() {
   emit('START', 'p570b build2 ua=' + navigator.userAgent.slice(0, 72) + ' spray=' + SPRAY);
-  var names = ONLY ? [ONLY] : Object.keys(classes);
+  var names = ONLY ? [ONLY] : Object.keys(classes).filter(function (k) { return k !== 'none'; });
   var done = doneList();
   try {
     var cur = localStorage.getItem('p570b_current');
