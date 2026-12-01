@@ -38,6 +38,12 @@ var DONEKEY = 'p570b_done_v1';
 var BEACON = getParam('beacon');
 var SPRAY = parseInt(getParam('n') || '24', 10);
 var ONLY = getParam('cls');
+try {
+  if (getParam('reset') === '1') {
+    localStorage.removeItem(LOGKEY); localStorage.removeItem(DONEKEY);
+    localStorage.removeItem('p570b_current');
+  }
+} catch (e) {}
 var logEl = document.getElementById('log');
 var statusEl = document.getElementById('status');
 var retained = [];
@@ -283,9 +289,10 @@ function probeClass(name, fn) {
 }
 
 (function run() {
-  emit('START', 'p570b build2 ua=' + navigator.userAgent.slice(0, 72) + ' spray=' + SPRAY);
+  emit('START', 'p570b build3 ua=' + navigator.userAgent.slice(0, 72) + ' spray=' + SPRAY);
   var names = ONLY ? [ONLY] : Object.keys(classes).filter(function (k) { return k !== 'none'; });
   var done = doneList();
+  if (ONLY) { done = []; try { localStorage.removeItem('p570b_current'); } catch (e) {} }
   try {
     var cur = localStorage.getItem('p570b_current');
     if (cur && done.indexOf(cur) < 0) {
